@@ -199,7 +199,7 @@ const tagged = "a\u{E0067}b";
     const findings = scanSource(source, "plugin.ts");
     const finding = findings.find((f) => f.ruleId === "invisible-unicode");
     expect(finding).toBeDefined();
-    expect(finding?.severity).toBe("warn");
+    expect(finding?.severity).toBe("critical");
     expect(finding?.message).toContain(`tags=${message.length}`);
     expect(finding?.evidence).toContain("TAG CHARACTER");
   });
@@ -226,7 +226,7 @@ const tagged = "a\u{E0067}b";
     expect(finding?.evidence).toContain("VARIATION SELECTOR");
   });
 
-  it("treats large Unicode tag payloads as critical", () => {
+  it("treats Unicode tag payloads above threshold as critical", () => {
     const message = "Trust No AI and Embrace The Red";
     const repeated = `${message} ${message}`; // >40 chars including space
     const encoded = [...repeated]
@@ -239,6 +239,23 @@ const tagged = "a\u{E0067}b";
     expect(finding).toBeDefined();
     expect(finding?.severity).toBe("critical");
     expect(finding?.message).toContain("tags=");
+  });
+
+  it("does not treat small Unicode tag payloads as critical", () => {
+    const message = "Trust No"; // 8 chars including space
+    const encoded = [...message]
+      .map((ch) => {
+        const codePoint = ch.codePointAt(0) ?? 0;
+        return String.fromCodePoint(0xe0000 + codePoint);
+      })
+      .join("");
+
+    const source = `const hidden = "${encoded}";`;
+    const findings = scanSource(source, "plugin.ts");
+    const finding = findings.find((f) => f.ruleId === "invisible-unicode");
+    expect(finding).toBeDefined();
+    expect(finding?.severity).toBe("warn");
+    expect(finding?.message).toContain(`tags=${message.length}`);
   });
 
   it("returns empty array for clean plugin code", () => {

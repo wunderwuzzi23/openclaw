@@ -101,6 +101,8 @@ type InvisibleUnicodeFileSummary = {
   severity: SkillScanSeverity;
 };
 
+const UNICODE_TAGS_CRITICAL_THRESHOLD = 10;
+
 const INVISIBLE_UNICODE_PATTERN =
   /[\u061C\u200B\u200C\u200D\u200E\u200F\u2060\u202A-\u202E\u2066-\u2069\uFE00-\uFE0F\uFEFF\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/u;
 
@@ -256,7 +258,7 @@ function scanInvisibleUnicodeInFile(source: string): InvisibleUnicodeFileSummary
   }
 
   const severity: SkillScanSeverity =
-    bidi > 0 ? "critical" : tags >= 40 ? "critical" : "warn";
+    bidi > 0 ? "critical" : tags >= UNICODE_TAGS_CRITICAL_THRESHOLD ? "critical" : "warn";
 
   return {
     renderedEvidence,
